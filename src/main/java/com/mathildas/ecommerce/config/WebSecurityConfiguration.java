@@ -38,7 +38,13 @@ public class WebSecurityConfiguration {
                 )
                 .addFilterBefore(jwtRequestFilter, UsernamePasswordAuthenticationFilter.class)
                 .authorizeHttpRequests(auth -> auth
-                        .requestMatchers(Constants.AUTH_PATH, Constants.ORDER_PATH, Constants.REFRESH_TOKEN_PATH).permitAll()
+                        .requestMatchers(
+                                Constants.AUTH_PATH,
+                                Constants.ORDER_PATH,
+                                Constants.REFRESH_TOKEN_PATH,
+                                Constants.SWAGGER_UI,
+                                Constants.SWAGGER_DOCS)
+                        .permitAll()
                         .requestMatchers(Constants.ADMIN_PATH).hasRole(UserRole.ADMIN.name())
                         .requestMatchers(Constants.CUSTOMER_PATH).hasRole(UserRole.CUSTOMER.name())
                         .anyRequest().authenticated()

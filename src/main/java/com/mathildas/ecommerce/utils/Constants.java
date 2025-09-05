@@ -25,6 +25,8 @@ public class Constants {
     public static final String CUSTOMER_PATH = "/api/v1/customer/**";
 
     public static final String REFRESH_TOKEN_PATH = "/api/v1/auth/refresh-token";
+    public static final String SWAGGER_UI = "/swagger-ui/**";
+    public static final String SWAGGER_DOCS = "/v3/**";
 
     public static final int MIN_PRODUCT_QUANTITY = 1;
 

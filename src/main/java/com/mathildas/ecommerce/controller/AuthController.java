@@ -13,7 +13,6 @@ import jakarta.servlet.http.Cookie;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
-import org.json.JSONObject;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseCookie;
@@ -48,7 +47,7 @@ public class AuthController {
     private static final int HTTP_REFRESH_MAX_AGE = 60 * 60 * 24 * 7; // 7 days
 
     @PostMapping("/login")
-    public void createAuthenticationToken(@RequestBody AuthenticationRequest request, HttpServletResponse response) throws IOException {
+    public ResponseEntity<ResponseBody<UserDTO>> createAuthenticationToken(@RequestBody AuthenticationRequest request, HttpServletResponse response) throws IOException {
         try {
             authenticationManager.authenticate(new UsernamePasswordAuthenticationToken(request.getUsername(), request.getPassword()));
         } catch (BadCredentialsException e) {
@@ -61,16 +60,6 @@ public class AuthController {
         final String refreshToken = jwtUtil.generateRefreshToken(userDetails.getUsername());
 
         if (optionalUser.isPresent()) {
-            response.getWriter().write(
-                    new JSONObject()
-                            .put("data", new JSONObject()
-                                    .put("id", optionalUser.get().getId())
-                                    .put("role", optionalUser.get().getRole()))
-                            .put("message", "User logged in successfully")
-                            .put("statusCode", HttpStatus.OK.value())
-                            .toString()
-            );
-
             ResponseCookie accessCookie = ResponseCookie.from(Constants.HTTP_ACCESS_COOKIE, jwt)
                     .path(HTTP_ACCESS_PATH)
                     .httpOnly(true)
@@ -91,6 +80,33 @@ public class AuthController {
             response.addHeader(HttpHeaders.SET_COOKIE, refreshCookie.toString());
             response.addHeader(HTTP_HEADER_EXPOSE_HEADERS, HTTP_HEADER_AUTHORIZATION);
             response.addHeader(HTTP_HEADER_ALLOW_HEADERS, HTTP_AUTH_HEADERS);
+            return ResponseEntity
+                    .status(HttpStatus.OK)
+                    .body(
+                            ResponseBody.<UserDTO>builder()
+                                    .message("User logged in successfully")
+                                    .statusCode(HttpStatus.OK.value())
+                                    .data(
+                                            UserDTO.builder()
+                                                    .id(optionalUser.get().getId())
+                                                    .userRole(optionalUser.get().getRole())
+                                                    .email(optionalUser.get().getEmail())
+                                                    .name(optionalUser.get().getName())
+                                                    .jwt(jwt)
+                                                    .build()
+                                    )
+                                    .build()
+                    );
+        } else {
+            return ResponseEntity
+                    .status(HttpStatus.NOT_FOUND)
+                    .body(
+                            ResponseBody.<UserDTO>builder()
+                                    .message("User not found")
+                                    .statusCode(HttpStatus.NOT_FOUND.value())
+                                    .data(null)
+                                    .build()
+                    );
         }
     }
 
